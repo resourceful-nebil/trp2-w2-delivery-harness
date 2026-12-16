@@ -305,7 +305,7 @@ def local_date(virtual_now):
 INJURY = r"\b(burn(ed|t|s)?|injur\w*|hurt|bleed\w*|hospital|fire|flame\w*|flared|caught fire|smok(e|ing)|electric shock|shocked|explod\w*|unsafe|safety|wound\w*|emergency room|scald\w*)\b"
 LEGAL = r"\b(lawyer|attorney|legal action|sue|suing|lawsuit|court|small claims|solicitor|legal)\b"
 DISPUTE = r"\b(chargeback|charge back|disputed? (the|this) (charge|payment)|opened a dispute|bank dispute)\b"
-DEFECT = r"\b(defect\w*|faulty|broke(n)?|stopped working|doesn'?t work|does not work|not working|won'?t (turn on|work|zip|close)|malfunction\w*|leak(s|ed|ing)?|split|ripped|tore|torn|seam|crack(ed|s)?|delaminat\w*|fell apart|snapped|came apart|dead on arrival|damaged)\b"
+DEFECT = r"\b(defect\w*|faulty|broke(n)?|stopped working|doesn'?t work|does not work|not working|won'?t (turn on|work|zip|close)|malfunction\w*|leak(s|ed|ing)?|split|ripped|tore|torn|seam|crack(ed|s)?|delaminat\w*|fell apart|snapped|came apart|dead on arrival|damaged|bent|dented|crushed|shattered|smashed|unusable|frayed|peeling|faded after|holes? in)\b"
 WRONG = r"\b(wrong item|(sent|shipped|received|got|delivered|arrived)( me| with)? (the |a )?wrong|not what i ordered|incorrect item|different item than|isn'?t the item i ordered)\b"
 MISSING = r"\b(missing|without the|lost the|no longer have the|don'?t have the|minus the)\b"
 WANTS_CREDIT = r"\b(store credit|credit)\b"
