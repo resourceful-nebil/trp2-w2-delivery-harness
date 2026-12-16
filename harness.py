@@ -51,12 +51,34 @@ def describe(_args, _item):
     }
 
 
+_mtimes = {}
+_reload_lock = threading.Lock()
+
+
+def hot_reload():
+    """Picks up edits to the app and factory without dropping the relay polls."""
+    import importlib
+    import refund_desk
+    with _reload_lock:
+        for mod in (refund_desk, factory):
+            path = mod.__file__
+            m = os.path.getmtime(path)
+            if _mtimes.setdefault(path, m) != m:
+                _mtimes[path] = m
+                try:
+                    importlib.reload(mod)
+                    log("reloaded", path)
+                except Exception as e:
+                    log("reload_error", {"path": path, "error": repr(e)})
+
+
 def handle(item):
+    hot_reload()
     kind = item.get("kind")
     mid = item.get("message_id")
-    run_id = item.get("run_id")
     tool = item.get("tool")
     args = item.get("args") or {}
+    run_id = item.get("run_id") or args.get("run_id") or factory.run_for_product(args.get("product_id"))
     try:
         if kind == "webhook":
             log("webhook", item)
@@ -115,16 +137,23 @@ def work(item):
             time.sleep(0.5 * (attempt + 1))
 
 
-def main():
-    relay.initialize()
-    log("start", {"name": NAME, "version": VERSION, "sha": git_sha()})
-    print(f"{NAME} {VERSION} polling relay…", flush=True)
-    seen_inflight = set()
+seen_inflight = set()
+seen_lock = threading.Lock()
+
+
+def ack(mid):
+    try:
+        relay.call("endpoint_inbox_ack", {"message_id": mid}, timeout=15)
+    except Exception as e:
+        log("ack_error", repr(e))
+
+
+def poller(n):
     while True:
         try:
             res = relay.call("endpoint_inbox_next", {"wait_s": 20}, timeout=40)
         except Exception as e:
-            log("poll_error", repr(e))
+            log("poll_error", {"poller": n, "error": repr(e)})
             time.sleep(1)
             continue
         item = res.get("item") if isinstance(res, dict) else None
@@ -132,14 +161,30 @@ def main():
             continue
         log("inbox", item)
         mid = item.get("message_id")
-        try:
-            relay.call("endpoint_inbox_ack", {"message_id": mid}, timeout=15)
-        except Exception as e:
-            log("ack_error", repr(e))
-        if mid in seen_inflight and mid not in answered:
+        with seen_lock:
+            again = mid in seen_inflight and mid not in answered
+            seen_inflight.add(mid)
+        if again:
             continue  # already being worked on
-        seen_inflight.add(mid)
+        # Fast tools are answered straight away; only slow work is acknowledged,
+        # so the reply never waits behind an extra round trip.
+        if item.get("tool") in ("describe", "order_status", "submit_order", "echo", "start", "change") \
+                or item.get("kind") in ("health", "probe"):
+            work(item)  # on this thread: its connection to the relay is warm
+            continue
+        pool.submit(ack, mid)
         pool.submit(work, item)
+
+
+def main():
+    relay.initialize()
+    log("start", {"name": NAME, "version": VERSION, "sha": git_sha()})
+    print(f"{NAME} {VERSION} polling relay…", flush=True)
+    threads = [threading.Thread(target=poller, args=(i,), daemon=True) for i in range(2)]
+    for t in threads:
+        t.start()
+    while True:
+        time.sleep(3600)
 
 
 if __name__ == "__main__":

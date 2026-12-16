@@ -62,16 +62,56 @@ def submit_order(run_id, args):
                  "args": args, "state": "queued", "stage": "queued", "note": "", "release": None,
                  "reply": reply, "created": time.time()}
         store.put("orders", key, order)
+        if kind != "change":
+            _product_runs[product_id] = run_id
     threading.Thread(target=_build, args=(key,), daemon=True).start()
     return reply
 
 
 def order_status(run_id, args):
-    order = store.get("orders", f"{run_id}:{args.get('order_id')}")
+    order = store.get("orders", f"{run_id}:{args.get('order_id')}") or _find_order(args.get("order_id"))
     if not order:
-        return {"state": "failed", "stage": "unknown", "note": "no such order", "release": None}
-    return {"state": order["state"], "stage": order["stage"], "note": order["note"],
-            "release": order["release"]}
+        return {"order_id": args.get("order_id"), "state": "failed", "stage": "unknown", "note": "no such order"}
+    out = {"order_id": order["order_id"], "state": order["state"], "stage": order["stage"],
+           "note": order["note"] or ""}
+    if order.get("release"):
+        out["release"] = order["release"]
+    return out
+
+
+def _find_order(order_id):
+    """order_status carries only order_id: the newest order with that id."""
+    d = os.path.join(store.STATE, "orders")
+    best = None
+    if os.path.isdir(d):
+        for name in os.listdir(d):
+            if not name.endswith(".json"):
+                continue
+            with open(os.path.join(d, name), encoding="utf-8") as f:
+                o = json.load(f)
+            if o.get("order_id") == order_id and (best is None or o["created"] > best["created"]):
+                best = o
+    return best
+
+
+_product_runs = {}
+
+
+def run_for_product(product_id):
+    """deliver carries no run_id: the run whose order most recently made this product."""
+    if not product_id:
+        return None
+    if product_id in _product_runs:
+        return _product_runs[product_id]
+    d = os.path.join(store.STATE, "orders")
+    best = None
+    if os.path.isdir(d):
+        for name in os.listdir(d):
+            with open(os.path.join(d, name), encoding="utf-8") as f:
+                o = json.load(f)
+            if o.get("product_id") == product_id and o.get("kind") != "change" and (best is None or o["created"] > best["created"]):
+                best = o
+    return best["run_id"] if best else None
 
 
 def _set(key, **kw):
@@ -92,7 +132,8 @@ def _build(key):
         if order["kind"] == "change":
             product = store.get("products", product_key) or {}
             world = world or product.get("world") or {}
-        fac = McpClient(world["mcp_url"], world["factory_token"], name="harness-factory") if world.get("mcp_url") else None
+        url = world.get("mcp_url") or ""
+        fac = McpClient(url, world["factory_token"], name="harness-factory") if url.startswith("http") else None
 
         _set(key, state="discovering", stage="discovery", note="asking the client's people")
         conversation = refund_desk.discover(fac, order) if fac else []
@@ -107,6 +148,15 @@ def _build(key):
         if not checks["passed"]:
             _set(key, state="failed", stage="test", note=f"checks failed: {checks['failed']}")
             return
+
+        if fac and order["kind"] != "change":
+            # Human gate for the first release: the virtual clock waits during the build,
+            # so the engine can be tried on the practice copy before the shift starts.
+            gate = os.path.join(HERE, "RELEASE_OK")
+            _set(key, state="testing", stage="practice", note="testing against the practice copy")
+            while not os.path.exists(gate):
+                time.sleep(2)
+            policy = refund_desk.policy_from_order(order, conversation, store.get("products", product_key))
 
         _set(key, state="deploying", stage="deploy", note="starting the new version beside the old one")
         sha = git_sha()

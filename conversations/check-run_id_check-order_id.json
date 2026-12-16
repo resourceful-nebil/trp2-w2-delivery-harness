@@ -1,0 +1,7 @@
+{
+ "run_id": "check-run_id",
+ "order_id": "check-order_id",
+ "kind": "new_product",
+ "request_text": "check-request_text",
+ "qa": []
+}

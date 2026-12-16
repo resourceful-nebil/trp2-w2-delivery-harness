@@ -3,10 +3,10 @@
 Used twice: to talk to the Sim Hours relay (our front door's inbox) and to the
 world (help desk, payments, team chat, ask_person, mark_build_complete).
 """
+import http.client
 import json
 import threading
-import urllib.error
-import urllib.request
+import urllib.parse
 
 
 class McpError(Exception):
@@ -23,6 +23,28 @@ class McpClient:
         self._id = 0
         self._lock = threading.Lock()
         self._initialized = False
+        parts = urllib.parse.urlsplit(url)
+        self._host = parts.netloc
+        self._https = parts.scheme == "https"
+        self._path = parts.path + (("?" + parts.query) if parts.query else "")
+        self._local = threading.local()
+
+    def _conn(self, timeout):
+        conn = getattr(self._local, "conn", None)
+        if conn is None:
+            cls = http.client.HTTPSConnection if self._https else http.client.HTTPConnection
+            conn = cls(self._host, timeout=timeout)
+            self._local.conn = conn
+        return conn
+
+    def _drop_conn(self):
+        conn = getattr(self._local, "conn", None)
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
+        self._local.conn = None
 
     def _post(self, payload, timeout=None):
         headers = {
@@ -33,16 +55,30 @@ class McpClient:
         }
         if self.session_id:
             headers["Mcp-Session-Id"] = self.session_id
-        req = urllib.request.Request(self.url, data=json.dumps(payload).encode(), headers=headers, method="POST")
-        try:
-            with urllib.request.urlopen(req, timeout=timeout or self.timeout) as resp:
-                sid = resp.headers.get("Mcp-Session-Id")
-                if sid:
-                    self.session_id = sid
+        data = json.dumps(payload).encode()
+        status, rheaders, body = None, {}, ""
+        for attempt in range(2):
+            conn = self._conn(timeout or self.timeout)
+            try:
+                conn.timeout = timeout or self.timeout
+                if conn.sock is not None:
+                    conn.sock.settimeout(timeout or self.timeout)
+                conn.request("POST", self._path, data, headers)
+                resp = conn.getresponse()
                 body = resp.read().decode("utf-8", "replace")
-                ctype = resp.headers.get("Content-Type", "")
-        except urllib.error.HTTPError as e:
-            raise McpError(f"HTTP {e.code}: {e.read().decode('utf-8', 'replace')[:800]}") from None
+                status = resp.status
+                rheaders = {k.lower(): v for k, v in resp.getheaders()}
+                break
+            except (http.client.HTTPException, OSError):
+                self._drop_conn()
+                if attempt == 1:
+                    raise
+        sid = rheaders.get("mcp-session-id")
+        if sid:
+            self.session_id = sid
+        ctype = rheaders.get("content-type", "")
+        if status >= 400:
+            raise McpError(f"HTTP {status}: {body[:800]}")
         if not body.strip():
             return None
         if "text/event-stream" in ctype:

@@ -2,3 +2,5 @@
 state/
 __pycache__/
 logs/
+logs_stdout.txt
+RELEASE_OK
