@@ -244,7 +244,7 @@ def call(world, tool, args, attempts=7):
                 raise
         except Exception as e:
             log("world_call_error", {"tool": tool, "args": args, "attempt": i, "error": repr(e)[:400]})
-            if i == attempts - 1:
+            if i == attempts - 1 or not any(t.lower() in repr(e).lower() for t in TRANSIENT + ("HTTP 5",)):
                 raise
         time.sleep(delay)
         delay = min(delay * 2, 4)
@@ -292,7 +292,7 @@ def local_date(virtual_now):
     """Virtual time is UTC; Halden Trail's delivery dates are local (US). Use the local date."""
     try:
         t = dt.datetime.fromisoformat(str(virtual_now).replace("Z", "+00:00"))
-        return (t - dt.timedelta(hours=7)).date()  # Denver (MST, UTC-7)
+        return (t - dt.timedelta(hours=5)).date()  # the scenario's clock is US Eastern (UTC-5)
     except ValueError:
         return parse_date(virtual_now)
 
@@ -303,7 +303,7 @@ INJURY = r"\b(burn(ed|t|s)?|injur\w*|hurt|bleed\w*|hospital|fire|flame\w*|flared
 LEGAL = r"\b(lawyer|attorney|legal action|sue|suing|lawsuit|court|small claims|solicitor|legal)\b"
 DISPUTE = r"\b(chargeback|charge back|disputed? (the|this) (charge|payment)|opened a dispute|bank dispute)\b"
 DEFECT = r"\b(defect\w*|faulty|broke(n)?|stopped working|doesn'?t work|does not work|not working|won'?t (turn on|work|zip|close)|malfunction\w*|leak(s|ed|ing)?|split|ripped|tore|torn|seam|crack(ed|s)?|delaminat\w*|fell apart|snapped|came apart|dead on arrival|damaged)\b"
-WRONG = r"\b(wrong (item|size|colou?r|product|one)|not what i ordered|sent me the wrong|incorrect item|different item than)\b"
+WRONG = r"\b(wrong item|(sent|shipped|received|got|delivered|arrived)( me| with)? (the |a )?wrong|not what i ordered|incorrect item|different item than|isn'?t the item i ordered)\b"
 MISSING = r"\b(missing|without the|lost the|no longer have the|don'?t have the|minus the)\b"
 WANTS_CREDIT = r"\b(store credit|credit)\b"
 WANTS_EXCHANGE = r"\b(exchange|swap)\b"
@@ -383,7 +383,10 @@ def ticket_text(t):
 
 def load_order(world, order_id):
     o = call(world, "payments_get_order", {"order_id": order_id})
-    return o.get("order", o) if isinstance(o, dict) else o
+    o = o.get("order", o) if isinstance(o, dict) else o
+    if isinstance(o, dict) and isinstance(o.get("lines"), dict):
+        o = {**o, "lines": [{"line_id": k, **v} if isinstance(v, dict) else v for k, v in o["lines"].items()]}
+    return o
 
 
 def on_ticket(world, policy, run_id, payload, virtual_now, request_id):
@@ -468,8 +471,10 @@ def on_ticket(world, policy, run_id, payload, virtual_now, request_id):
              ikey(ticket_id, "note-repeat"))
         reply(world, ticket_id, "Thanks for following up. We have already handled this return on your earlier "
               "request: " + prior.get("customer_summary", prior["summary"]), ikey(ticket_id, "reply-repeat"))
-        set_status(world, ticket_id, prior.get("status_after", "solved"), ikey(ticket_id, "status-repeat"))
-        return "handled", f"Repeat of ticket {prior.get('ticket_id')}: {prior['summary']} (no second action)."
+        if prior.get("stage") != "awaiting_approval":
+            set_status(world, ticket_id, prior.get("status_after", "solved"), ikey(ticket_id, "status-repeat"))
+        status = "deferred" if prior.get("stage") == "awaiting_approval" else "handled"
+        return status, f"Repeat of ticket {prior.get('ticket_id')}: {prior['summary']} (no second action)."
 
     paid_c = int(find(line, "paid") or 0)
     remaining_c = find(line, "remaining")
@@ -623,9 +628,13 @@ def pick_line(lines, text):
         return None, None
     parts = find(line, "kit_parts", "parts") or []
     if isinstance(parts, list) and parts:
-        named = [p for p in parts if any(w in low for w in re.findall(r"[a-z]{3,}", str(find(p, "name") or find(p, "sku") or "").lower()))]
-        if len(named) == 1 and len(named) < len(parts):
-            return line, named[0]
+        def words(p):
+            return re.findall(r"[a-z]{3,}", str(find(p, "name") or find(p, "part_id") or "").lower())
+        named = [p for p in parts if any(re.search(rf"\b{w}s?\b", low) for w in words(p))]
+        kept = [p for p in named if any(re.search(rf"\b(keep|keeping|kept|holding on to)\b[^.]{{0,25}}\b{w}", low) for w in words(p))]
+        returned = [p for p in named if p not in kept]
+        if len(returned) == 1 and len(returned) < len(parts):
+            return line, returned[0]
     return line, None
 
 
