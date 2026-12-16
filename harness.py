@@ -82,7 +82,7 @@ def handle(item):
     try:
         if kind == "webhook":
             log("webhook", item)
-            return {"output": {}}
+            return {"output": factory.webhook(run_id, item)}
         if kind == "probe":
             log("probe", item)
             return {"output": {"status": 200, "body": {"ok": True}}}
@@ -179,6 +179,7 @@ def poller(n):
 def main():
     relay.initialize()
     log("start", {"name": NAME, "version": VERSION, "sha": git_sha()})
+    factory.resume()
     print(f"{NAME} {VERSION} polling relay…", flush=True)
     threads = [threading.Thread(target=poller, args=(i,), daemon=True) for i in range(2)]
     for t in threads:

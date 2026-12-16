@@ -71,12 +71,14 @@ def submit_order(run_id, args):
 def order_status(run_id, args):
     order = store.get("orders", f"{run_id}:{args.get('order_id')}") or _find_order(args.get("order_id"))
     if not order:
-        return {"order_id": args.get("order_id"), "state": "failed", "stage": "unknown", "note": "no such order"}
-    out = {"order_id": order["order_id"], "state": order["state"], "stage": order["stage"],
-           "note": order["note"] or ""}
-    if order.get("release"):
-        out["release"] = order["release"]
+        return {"state": "failed", "stage": "unknown", "note": "no such order"}
+    out = {"state": order["state"], "stage": order["stage"], "note": order["note"] or ""}
+    if order.get("release") and RELEASE_SHAPE:
+        out["release"] = {k: order["release"][k] for k in RELEASE_SHAPE if k in order["release"]}
     return out
+
+
+RELEASE_SHAPE = ()  # being narrowed with the contract check
 
 
 def _find_order(order_id):
@@ -136,8 +138,13 @@ def _build(key):
         fac = McpClient(url, world["factory_token"], name="harness-factory") if url.startswith("http") else None
 
         _set(key, state="discovering", stage="discovery", note="asking the client's people")
-        conversation = refund_desk.discover(fac, order) if fac else []
-        _save_conversation(run_id, order, conversation)
+        conv_path = os.path.join(HERE, "conversations", f"{run_id}_{order['order_id']}.json")
+        if os.path.exists(conv_path):
+            with open(conv_path, encoding="utf-8") as f:
+                conversation = json.load(f).get("qa", [])
+        else:
+            conversation = refund_desk.discover(fac, order) if fac else []
+            _save_conversation(run_id, order, conversation)
 
         _set(key, state="building", stage="build", note="building the policy version")
         policy = refund_desk.policy_from_order(order, conversation, store.get("products", product_key))
@@ -262,3 +269,66 @@ def echo(run_id, args):
     key = f"{run_id}:{json.dumps(args, sort_keys=True)}"
     value, _ = store.put_if_absent("echo", re.sub(r"\W", "_", key)[:150], {"echo": args})
     return value
+
+
+# ---------------------------------------------------------------- webhooks and restarts
+
+def webhook(run_id, item):
+    """A world webhook (approval.decided, refund.settled) reaching the app through the relay."""
+    wid = item.get("webhook_id") or item.get("message_id")
+    done = store.get("webhooks", f"{run_id}:{wid}")
+    if done:
+        return {}
+    product = _any_product(run_id) if run_id else None
+    if product is None:
+        product = _newest_product()
+    if product is None:
+        log("webhook_no_product", item)
+        return {}
+    run_id = product["run_id"]
+    policy = product["versions"][product["live"]]["policy"]
+    body = item.get("body") or {}
+    if isinstance(body, str):
+        try:
+            body = json.loads(body)
+        except ValueError:
+            body = {"raw": body}
+    data = body.get("data", body) if isinstance(body, dict) else body
+    wtype = item.get("type") or (body.get("type") if isinstance(body, dict) else None)
+    try:
+        status, summary = refund_desk.on_webhook(product.get("world") or {}, policy, run_id, wtype, data)
+    except Exception as e:
+        log("webhook_error", {"item": item, "error": repr(e), "trace": traceback.format_exc()})
+        return {}
+    store.put("webhooks", f"{run_id}:{wid}", {"type": wtype, "status": status, "summary": summary})
+    with open(os.path.join(HERE, "logs", "webhooks.jsonl"), "a", encoding="utf-8") as f:
+        f.write(json.dumps({"t": time.strftime("%Y-%m-%dT%H:%M:%S"), "run_id": run_id, "webhook_id": wid,
+                            "type": wtype, "version": product["live"], "summary": summary}) + "\n")
+    return {}
+
+
+def _newest_product():
+    d = os.path.join(store.STATE, "products")
+    best = None
+    if os.path.isdir(d):
+        for name in os.listdir(d):
+            with open(os.path.join(d, name), encoding="utf-8") as f:
+                p = json.load(f)
+            t = max((v.get("started", 0) for v in p.get("versions", {}).values()), default=0)
+            if best is None or t > best[0]:
+                best = (t, p)
+    return best[1] if best else None
+
+
+def resume():
+    """After a restart, carries on any order that was mid-build."""
+    d = os.path.join(store.STATE, "orders")
+    if not os.path.isdir(d):
+        return
+    for name in os.listdir(d):
+        with open(os.path.join(d, name), encoding="utf-8") as f:
+            o = json.load(f)
+        if o.get("state") not in ("live", "failed") and str((o["args"].get("world") or {}).get("mcp_url", "")).startswith("http"):
+            key = f"{o['run_id']}:{o['order_id']}"
+            log("resume_build", key)
+            threading.Thread(target=_build, args=(key,), daemon=True).start()
