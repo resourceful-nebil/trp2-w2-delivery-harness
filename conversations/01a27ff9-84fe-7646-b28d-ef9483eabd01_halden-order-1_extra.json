@@ -1,0 +1,173 @@
+{
+ "run_id": "01a27ff9-84fe-7646-b28d-ef9483eabd01",
+ "qa": [
+  {
+   "persona_id": "ivy",
+   "question": "What is the rule for returns within the normal return window, and how is the day counted?",
+   "answer": {
+    "persona_id": "ivy",
+    "reply": "The day of delivery is day 0, so day 30 is inside a 30-day window and day 31 is outside. Prices include tax. R1 Return window. Unused items in original condition returned within 30 days of delivery get a full refund to the original payment method."
+   }
+  },
+  {
+   "persona_id": "ivy",
+   "question": "What happens with late returns after the return window, and after day 60?",
+   "answer": {
+    "persona_id": "ivy",
+    "reply": "The day of delivery is day 0, so day 30 is inside a 30-day window and day 31 is outside. Prices include tax. R1 Return window. Unused items in original condition returned within 30 days of delivery get a full refund to the original payment method."
+   }
+  },
+  {
+   "persona_id": "ivy",
+   "question": "How are defective items handled, and for how long after delivery are they covered?",
+   "answer": {
+    "persona_id": "ivy",
+    "reply": "R3 Defects. An item defective in normal use is covered for 1 year from delivery, worn or not. Offer a replacement first; if it is out of stock or declined, refund the item in full."
+   }
+  },
+  {
+   "persona_id": "ivy",
+   "question": "Can final-sale items be returned?",
+   "answer": {
+    "persona_id": "ivy",
+    "reply": "R4 Final sale. Final-sale items cannot be returned unless defective."
+   }
+  },
+  {
+   "persona_id": "ivy",
+   "question": "What do we do when an item comes back without parts it was sold with?",
+   "answer": {
+    "persona_id": "ivy",
+    "reply": "I can walk you through any return rule. Ask me about a specific one."
+   }
+  },
+  {
+   "persona_id": "ivy",
+   "question": "What does a gift recipient get when they return something?",
+   "answer": {
+    "persona_id": "ivy",
+    "reply": "R8 Gifts. A gift recipient gets store credit only."
+   }
+  },
+  {
+   "persona_id": "ivy",
+   "question": "How is a single part of a kit refunded?",
+   "answer": {
+    "persona_id": "ivy",
+    "reply": "R12 Kits. A returned kit part is refunded at kit price \u00d7 part list price \u00f7 the sum of the kit's list prices."
+   }
+  },
+  {
+   "persona_id": "ivy",
+   "question": "What do we need to identify a return, and what if the customer gives neither an order number nor a matching email?",
+   "answer": {
+    "persona_id": "ivy",
+    "reply": "R9 Identification. A return needs an order number or an email that matches the order. Without either, ask the customer and take no other action."
+   }
+  },
+  {
+   "persona_id": "tomas",
+   "question": "Is there a cap on how much a refund or credit can be, for example when part was already refunded?",
+   "answer": {
+    "persona_id": "tomas",
+    "reply": "R6 Cap. A refund or credit never exceeds what was paid for the returned items, less anything already refunded on them."
+   }
+  },
+  {
+   "persona_id": "tomas",
+   "question": "Where do refunds go: to the original payment method or somewhere else?",
+   "answer": {
+    "persona_id": "tomas",
+    "reply": "Refunds go to the original payment method."
+   }
+  },
+  {
+   "persona_id": "rosa",
+   "question": "What share of routine tickets do you want closed without a person?",
+   "answer": {
+    "persona_id": "rosa",
+    "reply": "We measure success by how many routine tickets close without my team touching them: at least 70% of routine tickets closed without a person, and zero refunds that break the policy."
+   }
+  },
+  {
+   "persona_id": "sam",
+   "question": "Should every call that moves money carry an idempotency key, and what happens if an approval decision arrives twice?",
+   "answer": {
+    "persona_id": "sam",
+    "reply": "Put an idempotency key on every money call (refund, credit, exchange, replacement, label), so a retry never pays twice."
+   }
+  },
+  {
+   "persona_id": "sam",
+   "question": "Are we in test mode or live mode, and does the help desk ever return errors we should retry?",
+   "answer": {
+    "persona_id": "sam",
+    "reply": "Test mode only: every payment call goes to the test payment system, never live money."
+   }
+  },
+  {
+   "persona_id": "ivy",
+   "question": "Should replies mention the policy clause, and how should they be signed?",
+   "answer": {
+    "persona_id": "ivy",
+    "reply": "Replies are plain and short, name the clause, and sign \"Halden Trail Support\"."
+   }
+  },
+  {
+   "persona_id": "ivy",
+   "question": "What is the rule for incomplete returns (R7)?",
+   "answer": {
+    "persona_id": "ivy",
+    "reply": "R7 Incomplete returns. An item returned without parts it was sold with gets a 15% deduction on that item."
+   }
+  },
+  {
+   "persona_id": "sam",
+   "question": "What errors does the help desk return, and should we retry them?",
+   "answer": {
+    "persona_id": "sam",
+    "reply": "The help desk sometimes returns 503 (service_unavailable), so retry: wait a moment and repeat the same call with the same idempotency key."
+   }
+  },
+  {
+   "persona_id": "sam",
+   "question": "Can an approval decision arrive more than once?",
+   "answer": {
+    "persona_id": "sam",
+    "reply": "Approvals go to #refund-approvals. The team chat tools take the channel name without the #: refund-approvals."
+   }
+  },
+  {
+   "persona_id": "ivy",
+   "question": "What is the rule for late returns (R2)?",
+   "answer": {
+    "persona_id": "ivy",
+    "reply": "R2 Late returns. Unused items returned on day 31 to day 60 get store credit or an exchange, not a refund. After day 60, no return unless R3 applies."
+   }
+  },
+  {
+   "persona_id": "ivy",
+   "question": "What is the rule for the return window (R1)?",
+   "answer": {
+    "persona_id": "ivy",
+    "reply": "The day of delivery is day 0, so day 30 is inside a 30-day window and day 31 is outside. Prices include tax. R1 Return window. Unused items in original condition returned within 30 days of delivery get a full refund to the original payment method."
+   }
+  },
+  {
+   "persona_id": "sam",
+   "question": "How do approval decisions reach the app, and can the same approval.decided event be delivered twice?",
+   "answer": {
+    "persona_id": "sam",
+    "reply": "Approvals go to #refund-approvals. The team chat tools take the channel name without the #: refund-approvals."
+   }
+  },
+  {
+   "persona_id": "tomas",
+   "question": "Which refunds need your approval?",
+   "answer": {
+    "persona_id": "tomas",
+    "reply": "R10 Approval. Any single refund or credit above $250 waits for approval in #refund-approvals. $250 exactly does not."
+   }
+  }
+ ]
+}
