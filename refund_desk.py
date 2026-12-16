@@ -222,7 +222,7 @@ def app_client(world):
         return _clients[key]
 
 
-def call(world, tool, args, attempts=7):
+def call(world, tool, args, attempts=14):
     """A world call: unwraps {ok, data: {status, response}}; retries transient errors (help desk 503s)."""
     cli = app_client(world)
     delay = 0.5
@@ -234,6 +234,9 @@ def call(world, tool, args, attempts=7):
             if isinstance(data, dict) and data.get("status") == "error":
                 code = (resp or {}).get("error") if isinstance(resp, dict) else resp
                 raise WorldError(tool, code or "error", resp)
+            if isinstance(resp, dict) and resp.get("error") and not resp.get("ticket") and not resp.get("order"):
+                # Errors can also come inside an ok envelope, e.g. {"error": "service_unavailable", "status": 503}.
+                raise WorldError(tool, f"{resp.get('error')} {resp.get('status', '')}".strip(), resp)
             if isinstance(res, dict) and res.get("ok") is False:
                 raise WorldError(tool, res.get("error") or "not_ok", res)
             log("world_call", {"tool": tool, "args": args, "res": resp})
@@ -247,7 +250,7 @@ def call(world, tool, args, attempts=7):
             if i == attempts - 1 or not any(t.lower() in repr(e).lower() for t in TRANSIENT + ("HTTP 5",)):
                 raise
         time.sleep(delay)
-        delay = min(delay * 2, 4)
+        delay = min(delay * 2, 6)
 
 
 def ikey(*parts):
