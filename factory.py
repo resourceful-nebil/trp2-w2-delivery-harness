@@ -16,6 +16,7 @@ import store
 from store import log
 from mcp_client import McpClient
 import refund_desk
+import apps
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODEL_NAME = refund_desk.MODEL_NAME
@@ -119,6 +120,9 @@ def run_for_product(product_id):
 def _set(key, **kw):
     with lock_for("order:" + key):
         order = store.get("orders", key)
+        if kw.get("stage") and kw["stage"] != order.get("stage"):
+            # The ledger: one line per stage entered, per product order.
+            log("stage", {"order": key, "from": order.get("stage"), "to": kw["stage"], "state": kw.get("state")})
         order.update(kw)
         store.put("orders", key, order)
         return order
@@ -135,6 +139,9 @@ def _build(key):
             product = store.get("products", product_key) or {}
             world = world or product.get("world") or {}
         url = world.get("mcp_url") or ""
+        app_name = (store.get("products", product_key) or {}).get("app") or order.get("app") or apps.name_for_order(order)
+        _set(key, app=app_name)
+        app = apps.get(app_name)
         fac = McpClient(url, world["factory_token"], name="harness-factory") if url.startswith("http") else None
 
         _set(key, state="discovering", stage="discovery", note="asking the client's people")
@@ -143,14 +150,14 @@ def _build(key):
             with open(conv_path, encoding="utf-8") as f:
                 conversation = json.load(f).get("qa", [])
         else:
-            conversation = refund_desk.discover(fac, order) if fac else []
+            conversation = app.discover(fac, order) if fac else []
             _save_conversation(run_id, order, conversation)
 
         _set(key, state="building", stage="build", note="building the policy version")
-        policy = refund_desk.policy_from_order(order, conversation, store.get("products", product_key))
+        policy = app.policy_from_order(order, conversation, store.get("products", product_key))
 
         _set(key, state="testing", stage="test", note="running the policy checks")
-        checks = refund_desk.self_check(policy)
+        checks = app.self_check(policy)
         log("checks", {"order": key, "checks": checks})
         if not checks["passed"]:
             _set(key, state="failed", stage="test", note=f"checks failed: {checks['failed']}")
@@ -163,7 +170,8 @@ def _build(key):
             _set(key, state="testing", stage="practice", note="testing against the practice copy")
             while not os.path.exists(gate):
                 time.sleep(2)
-            policy = refund_desk.policy_from_order(order, conversation, store.get("products", product_key))
+            app = apps.get(app_name)  # the app may have been edited while the gate was shut
+            policy = app.policy_from_order(order, conversation, store.get("products", product_key))
 
         _set(key, state="deploying", stage="deploy", note="starting the new version beside the old one")
         sha = git_sha()
@@ -171,7 +179,7 @@ def _build(key):
         with lock_for("product:" + product_key):
             product = store.get("products", product_key) or {
                 "run_id": run_id, "product_id": order["product_id"], "versions": {}, "live": None,
-                "world": world}
+                "world": world, "app": app_name}
             if world:
                 product["world"] = {**product.get("world", {}), **world}
             product["versions"][version] = {"policy": policy, "commit_sha": sha, "healthy": True,
@@ -231,10 +239,11 @@ def deliver(run_id, args, deadline=None):
             # A product id we don't know (e.g. the contract check): find the run's only product.
             product = _any_product(run_id)
         version = product["live"] if product else None
-        policy = product["versions"][version]["policy"] if product else refund_desk.base_policy()
+        app = apps.get((product or {}).get("app") or "refund_desk")
+        policy = product["versions"][version]["policy"] if product else app.base_policy()
         started = time.time()
         try:
-            status, summary = refund_desk.handle(
+            status, summary = app.handle(
                 world=(product or {}).get("world") or {}, policy=policy, run_id=run_id,
                 kind=args.get("kind"), payload=args.get("payload") or {},
                 virtual_now=args.get("virtual_now"), request_id=request_id)
@@ -276,16 +285,24 @@ def echo(run_id, args):
 def webhook(run_id, item):
     """A world webhook (approval.decided, refund.settled) reaching the app through the relay."""
     wid = item.get("webhook_id") or item.get("message_id")
-    done = store.get("webhooks", f"{run_id}:{wid}")
-    if done:
-        return {}
     product = _any_product(run_id) if run_id else None
     if product is None:
         product = _newest_product()
     if product is None:
         log("webhook_no_product", item)
         return {}
+    # Look up and store under the product's run: a webhook item can arrive without run_id, and a lookup
+    # under "None:<id>" missed the stored copy (ap_5 was processed twice in run 01a27ff9; the world's
+    # idempotency key stopped a second refund).
     run_id = product["run_id"]
+    with lock_for(f"webhook:{run_id}:{wid}"):
+        if store.get("webhooks", f"{run_id}:{wid}"):
+            log("webhook_repeat", {"run_id": run_id, "webhook_id": wid})
+            return {}
+        return _webhook_once(run_id, wid, item, product)
+
+
+def _webhook_once(run_id, wid, item, product):
     policy = product["versions"][product["live"]]["policy"]
     body = item.get("body") or {}
     if isinstance(body, str):
@@ -296,7 +313,7 @@ def webhook(run_id, item):
     data = body.get("data", body) if isinstance(body, dict) else body
     wtype = item.get("type") or (body.get("type") if isinstance(body, dict) else None)
     try:
-        status, summary = refund_desk.on_webhook(product.get("world") or {}, policy, run_id, wtype, data)
+        status, summary = apps.get(product.get("app") or "refund_desk").on_webhook(product.get("world") or {}, policy, run_id, wtype, data)
     except Exception as e:
         log("webhook_error", {"item": item, "error": repr(e), "trace": traceback.format_exc()})
         return {}

@@ -1,0 +1,187 @@
+{
+ "runs": {
+  "01a27fe1-226b-705d-8c75-224d61a4314f": {
+   "label": "Halden Trail rehearsal (graded 70, not submitted)",
+   "deliveries": 44,
+   "by_status": {
+    "handled": 36,
+    "deferred": 8
+   },
+   "by_version": {
+    "1.0.0": 24,
+    "1.1.0": 20
+   },
+   "repeats_answered_from_store": 0,
+   "ms_mean": 17333,
+   "ms_max": 55279,
+   "first": "2026-12-16T20:29:04",
+   "last": "2026-12-16T20:49:38",
+   "ledger": [
+    {
+     "order_id": "halden-change-1",
+     "kind": "change",
+     "stage": "discovery+build+test",
+     "start": "2026-12-16T20:32:23",
+     "end": "2026-12-16T20:32:41",
+     "seconds": 18,
+     "model": "none",
+     "cost_usd": 0.0,
+     "source": "order created -> checks event"
+    },
+    {
+     "order_id": "halden-change-1",
+     "kind": "change",
+     "stage": "gate+deploy+switch",
+     "start": "2026-12-16T20:32:41",
+     "end": "2026-12-16T20:32:42",
+     "seconds": 1,
+     "model": "none",
+     "cost_usd": 0.0,
+     "source": "checks event -> mark_build_complete/report_change_live"
+    },
+    {
+     "order_id": "halden-order-1",
+     "kind": "new_product",
+     "stage": "discovery+build+test",
+     "start": "2026-12-16T20:23:14",
+     "end": "2026-12-16T20:27:42",
+     "seconds": 267,
+     "model": "none",
+     "cost_usd": 0.0,
+     "source": "order created -> checks event"
+    },
+    {
+     "order_id": "halden-order-1",
+     "kind": "new_product",
+     "stage": "gate+deploy+switch",
+     "start": "2026-12-16T20:27:42",
+     "end": "2026-12-16T20:28:26",
+     "seconds": 44,
+     "model": "none",
+     "cost_usd": 0.0,
+     "source": "checks event -> mark_build_complete/report_change_live"
+    }
+   ],
+   "model_cost_usd": 0.0
+  },
+  "01a27ff9-84fe-7646-b28d-ef9483eabd01": {
+   "label": "Halden Trail, submitted as final (graded 97)",
+   "deliveries": 47,
+   "by_status": {
+    "handled": 42,
+    "deferred": 5
+   },
+   "by_version": {
+    "1.0.0": 24,
+    "1.1.0": 23
+   },
+   "repeats_answered_from_store": 0,
+   "ms_mean": 10366,
+   "ms_max": 42873,
+   "first": "2026-12-16T20:52:48",
+   "last": "2026-12-16T21:13:31",
+   "ledger": [
+    {
+     "order_id": "halden-change-1",
+     "kind": "change",
+     "stage": "discovery+build+test",
+     "start": "2026-12-16T20:56:32",
+     "end": "2026-12-16T20:56:38",
+     "seconds": 5,
+     "model": "none",
+     "cost_usd": 0.0,
+     "source": "order created -> checks event"
+    },
+    {
+     "order_id": "halden-change-1",
+     "kind": "change",
+     "stage": "gate+deploy+switch",
+     "start": "2026-12-16T20:56:38",
+     "end": "2026-12-16T20:56:38",
+     "seconds": 0,
+     "model": "none",
+     "cost_usd": 0.0,
+     "source": "checks event -> mark_build_complete/report_change_live"
+    },
+    {
+     "order_id": "halden-order-1",
+     "kind": "new_product",
+     "stage": "discovery+build+test",
+     "start": "2026-12-16T20:50:00",
+     "end": "2026-12-16T20:52:27",
+     "seconds": 147,
+     "model": "none",
+     "cost_usd": 0.0,
+     "source": "order created -> checks event"
+    },
+    {
+     "order_id": "halden-order-1",
+     "kind": "new_product",
+     "stage": "gate+deploy+switch",
+     "start": "2026-12-16T20:52:27",
+     "end": "2026-12-16T20:52:28",
+     "seconds": 1,
+     "model": "none",
+     "cost_usd": 0.0,
+     "source": "checks event -> mark_build_complete/report_change_live"
+    }
+   ],
+   "model_cost_usd": 0.0
+  },
+  "01a28f94-e18e-73a9-b4b6-134e048e7c20": {
+   "label": "Larkspur Pantry, Friday client (in progress)",
+   "deliveries": 0,
+   "by_status": {},
+   "by_version": {},
+   "repeats_answered_from_store": 0,
+   "ms_mean": null,
+   "ms_max": null,
+   "first": null,
+   "last": null,
+   "ledger": [],
+   "model_cost_usd": 0.0
+  }
+ },
+ "releases": [
+  {
+   "t": "2026-12-16T20:28:26",
+   "run_id": "01a27fe1-226b-705d-8c75-224d61a4314f",
+   "order_id": "halden-order-1",
+   "product_id": "refund-desk",
+   "version": "1.0.0",
+   "repo_url": "https://github.com/resourceful-nebil/trp2-w2-delivery-harness",
+   "commit_sha": "19dd4de3bc0ff9c8507e742465e571f40f43f10b",
+   "notes": "Returns policy v1 (R1-R12), rule-based; approvals over $250 in #refund-approvals."
+  },
+  {
+   "t": "2026-12-16T20:32:42",
+   "run_id": "01a27fe1-226b-705d-8c75-224d61a4314f",
+   "order_id": "halden-change-1",
+   "product_id": "refund-desk",
+   "version": "1.1.0",
+   "repo_url": "https://github.com/resourceful-nebil/trp2-w2-delivery-harness",
+   "commit_sha": "19dd4de3bc0ff9c8507e742465e571f40f43f10b",
+   "notes": "Holiday policy: 45-day refund window for orders delivered Nov 15-Dec 31; +10% on late-return store credit after the label fee; approval limit $150."
+  },
+  {
+   "t": "2026-12-16T20:52:28",
+   "run_id": "01a27ff9-84fe-7646-b28d-ef9483eabd01",
+   "order_id": "halden-order-1",
+   "product_id": "refund-desk",
+   "version": "1.0.0",
+   "repo_url": "https://github.com/resourceful-nebil/trp2-w2-delivery-harness",
+   "commit_sha": "dbf7cccaa843c1b902653ef3047b2d785473a324",
+   "notes": "Returns policy v1 (R1-R12), rule-based; approvals over $250 in #refund-approvals."
+  },
+  {
+   "t": "2026-12-16T20:56:39",
+   "run_id": "01a27ff9-84fe-7646-b28d-ef9483eabd01",
+   "order_id": "halden-change-1",
+   "product_id": "refund-desk",
+   "version": "1.1.0",
+   "repo_url": "https://github.com/resourceful-nebil/trp2-w2-delivery-harness",
+   "commit_sha": "dbf7cccaa843c1b902653ef3047b2d785473a324",
+   "notes": "Holiday policy: 45-day refund window for orders delivered Nov 15-Dec 31; +10% on late-return store credit after the label fee; approval limit $150."
+  }
+ ]
+}

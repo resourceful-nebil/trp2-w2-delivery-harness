@@ -58,9 +58,9 @@ _reload_lock = threading.Lock()
 def hot_reload():
     """Picks up edits to the app and factory without dropping the relay polls."""
     import importlib
-    import refund_desk
+    import refund_desk, larkspur_desk, apps
     with _reload_lock:
-        for mod in (refund_desk, factory):
+        for mod in (refund_desk, larkspur_desk, apps, factory):
             path = mod.__file__
             m = os.path.getmtime(path)
             if _mtimes.setdefault(path, m) != m:
