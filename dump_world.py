@@ -13,8 +13,8 @@ pages = un(c.call("policy_list", {}))
 out = {"policy_list": pages, "pages": {}}
 items = pages.get("pages", pages) if isinstance(pages, dict) else pages
 for p in items or []:
-    k = (p.get("page") or p.get("id") or p.get("slug")) if isinstance(p, dict) else p
-    out["pages"][k] = un(c.call("policy_read", {"page": k}))
+    k = (p.get("page_id") or p.get("id") or p.get("page") or p.get("slug")) if isinstance(p, dict) else p
+    out["pages"][k] = un(c.call("policy_read", {"page_id": k}))
 out["tools"] = [{"name": t["name"], "desc": t.get("description", "")[:300], "props": t.get("inputSchema", {}).get("properties", {}), "req": t.get("inputSchema", {}).get("required", [])} for t in c.list_tools()]
 os.makedirs("conversations", exist_ok=True)
 json.dump(out, open(f"conversations/{run}_world.json", "w", encoding="utf8"), indent=1)
