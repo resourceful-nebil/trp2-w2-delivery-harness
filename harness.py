@@ -176,7 +176,21 @@ def poller(n):
         pool.submit(work, item)
 
 
+def keep_awake():
+    """While the harness runs, ask Windows not to sleep (a sleeping laptop froze Larkspur run 01a28f94 mid-shift).
+    Lasts only as long as this process; no system setting is changed."""
+    if os.name == "nt":
+        try:
+            import ctypes
+            ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001
+            ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED)
+            log("keep_awake", "on")
+        except Exception as e:
+            log("keep_awake_error", repr(e))
+
+
 def main():
+    keep_awake()
     relay.initialize()
     log("start", {"name": NAME, "version": VERSION, "sha": git_sha()})
     factory.resume()

@@ -200,6 +200,14 @@
     "persona_id": "aoife",
     "reply": "Missing items are refunded to the card at the meal's price. Spoiled items get store credit for the meal, and only with a photo; without a photo ask for one and move no money."
    }
+  },
+  {
+   "persona_id": "aoife",
+   "question": "What is the price of one meal when we refund a missing meal, and when a whole box never arrived do we refund the full order total?",
+   "answer": {
+    "persona_id": "aoife",
+    "reply": "Missing items are refunded to the card at the meal's price. Spoiled items get store credit for the meal, and only with a photo; without a photo ask for one and move no money."
+   }
   }
  ]
 }

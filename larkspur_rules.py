@@ -99,6 +99,9 @@ def call(world, tool, args, attempts=8):
                 raise
         except Exception as e:
             log("world_call_error", {"tool": tool, "args": args, "attempt": i, "error": repr(e)[:300]})
+            if "401" in repr(e) or "unauthenticated" in repr(e) or "run_ended" in repr(e):
+                _ended.add(world.get("app_token"))  # the run is over: stop calling with its token
+                raise WorldError(tool, "run_ended", None)
             if i == attempts - 1:
                 raise
         time.sleep(delay)

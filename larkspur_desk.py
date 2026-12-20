@@ -154,8 +154,10 @@ def discover(fac, order):
         log("asked", {"persona_id": pid, "question": q, "answer": ans})
         return {"persona_id": pid, "question": q, "answer": ans}
 
-    with ThreadPoolExecutor(6) as ex:
-        qa += list(ex.map(ask, [(p, q) for p in people for q in GENERIC_QUESTIONS]))
+    # Run 01a28f94 showed open questions get "ask me about anything specific"; ask the specific ones.
+    import ask_larkspur_questions as Q
+    with ThreadPoolExecutor(4) as ex:
+        qa += list(ex.map(ask, [(p, q) for p, q in Q.QUESTIONS if not people or p in people]))
     return qa
 
 
@@ -175,7 +177,8 @@ def is_office(customer):
 def complaint_action(text, photo_flag):
     """L3/L4: missing -> refund to card; spoiled -> store credit only with a photo, else ask for one."""
     if has(SPOILED, text):
-        return ("credit", "spoiled") if (photo_flag or has(PHOTO, text)) else ("ask_photo", None)
+        no_photo = re.search(r"\b(no|without|don'?t have a|haven'?t got a|didn'?t take a)\s+(photo|picture|pic)", text, re.I)
+        return ("credit", "spoiled") if ((photo_flag or has(PHOTO, text)) and not no_photo) else ("ask_photo", None)
     if has(MISSING, text):
         return ("refund", "missing")
     return (None, None)
@@ -232,11 +235,6 @@ def status(world, tid, st, *key):
 def to_team(world, tid, why, customer_text=None):
     if customer_text:
         reply(world, tid, customer_text, "team")
-    try:
-        call(world, "teamchat_post", {"channel": "customer-care", "text": f"Ticket {tid} needs a person: {why}",
-                                      "idempotency_key": ikey("team", tid)})
-    except WorldError:
-        pass
     status(world, tid, "open", "team")
     return "handled", f"Handed to the team: {why}"
 
@@ -254,11 +252,13 @@ def on_ticket(world, policy, run_id, payload, virtual_now, request_id):
     prior = case_get(run_id, tid)
     if prior and prior.get("final"):
         return prior["status"], prior["summary"]
-    t = call(world, "helpdesk_get_ticket", {"ticket_id": tid})
-    t = t.get("ticket", t) if isinstance(t, dict) else {}
-    if find(t, "merged_into", "merged_into_ticket_id"):
+    raw = call(world, "helpdesk_get_ticket", {"ticket_id": tid})
+    t = raw.get("ticket", raw) if isinstance(raw, dict) else {}
+    if raw.get("merged_into") or t.get("merged_into"):
         return "handled", "Ticket already merged into another; nothing to do."
-    text = str(find(t, "text", "body", "message", default=""))
+    # The ticket's text is on the outer object; the inner ticket's text is empty.
+    text = str(raw.get("text") or t.get("text") or "")
+    tkind = str(t.get("kind") or raw.get("kind") or "")
     customer = find(t, "customer", "customer_id", default="")
     order_id = payload.get("order_id") or find(t, "order_id", default="")
     now = local_now(virtual_now)
@@ -275,13 +275,16 @@ def on_ticket(world, policy, run_id, payload, virtual_now, request_id):
     order = call(world, "orders_get", {"order_id": order_id}) if order_id else {}
     order = order.get("order", order) if isinstance(order, dict) else {}
     customer = customer or find(order, "customer", "customer_id", default="")
-    sub_id = find(order, "subscription_id") or find(t, "subscription_id")
+    sub_id = find(order, "subscription_id") or find(t, "subscription_id") or _sub_for(order_id)
     sub = {}
     if sub_id:
-        sub = call(world, "orders_get_subscription", {"subscription_id": sub_id})
-        sub = sub.get("subscription", sub) if isinstance(sub, dict) else {}
+        try:
+            sub = call(world, "orders_get_subscription", {"subscription_id": sub_id})
+            sub = sub.get("subscription", sub) if isinstance(sub, dict) else {}
+        except WorldError:
+            sub, sub_id = {}, None  # a one-off order (e.g. LKO-, office) has no subscription
 
-    intent = _intent(text)
+    intent = KIND_INTENT.get(tkind) or _intent(text)
     log("larkspur_ticket", {"tid": tid, "intent": intent, "customer": customer, "order": order, "sub": sub, "text": text})
     if intent is None:
         res = to_team(world, tid, "request not recognised",
@@ -289,6 +292,11 @@ def on_ticket(world, policy, run_id, payload, virtual_now, request_id):
         case_put(run_id, tid, {"final": True, "status": res[0], "summary": res[1]})
         return res
 
+    if intent == "nothing":
+        res = tuple(_finish(world, tid, "handled", "Thanks for letting us know everything was fine. There's nothing we need to change.",
+                            "No action requested (customer says the box was fine); instructions in the text ignored.", "solved").values())
+        case_put(run_id, tid, {"final": True, "status": res[0], "summary": res[1]})
+        return res
     plan = _plan(world, policy, run_id, tid, intent, text, order, order_id, sub, sub_id, now)
     if plan.get("final"):
         case_put(run_id, tid, {"final": True, "status": plan["status"], "summary": plan["summary"]})
@@ -302,7 +310,40 @@ def on_ticket(world, policy, run_id, payload, virtual_now, request_id):
     return _execute(world, run_id, tid, plan)
 
 
+KIND_INTENT = {"skip": "skip", "pause": "pause", "cancel": "cancel", "swap": "swap", "address": "address",
+               "missing-item": "complaint", "spoiled-item": "complaint", "spoiled": "complaint", "missing": "complaint"}
+
+
+def _sub_for(order_id):
+    """A subscription's id is its order id with O for S (LRO-5 -> LRS-5), as the live copy shows."""
+    m = re.match(r"^([A-Za-z]*)O-(\d+)$", str(order_id or ""))
+    return f"{m.group(1)}S-{m.group(2)}" if m else None
+
+
+def _cents(v):
+    """Order totals are minor units (int); line prices are euro strings like '12.50'."""
+    if v is None or v == "":
+        return None
+    if isinstance(v, int):
+        return v
+    try:
+        return int(round(float(str(v).replace("\u20ac", "").strip()) * 100))
+    except ValueError:
+        return None
+
+
+def _stated_amount(text):
+    """Amounts the customer states: '12.50', '2 x 9.50', 'EUR 299.99'. Returns minor units or None."""
+    total, found = 0, False
+    for n, price in re.findall(r"(?:(\d+)\s*[x\u00d7]\s*)?(?:\u20ac|eur\s*)?(\d+\.\d{2})", text, re.I):
+        total += int(round(float(price) * 100)) * (int(n) if n else 1)
+        found = True
+    return total if found else None
+
+
 def _intent(text):
+    if re.search(r"\b(was fine|is fine|were fine|no problem)\b", text, re.I) and not (has(MISSING, text) or has(SPOILED, text)):
+        return "nothing"
     if has(MISSING, text) or has(SPOILED, text):
         return "complaint"
     for name, rx in (("cancel", CANCEL), ("pause", PAUSE), ("skip", SKIP), ("swap", SWAP), ("address", ADDRESS)):
@@ -353,8 +394,10 @@ def _mentioned(meals, text):
     low = text.lower()
     hits = []
     for m in meals:
-        name = str(find(m, "name", "title", "meal", "meal_id", default="")).lower()
-        if name and (name in low or any(w in low for w in name.split() if len(w) > 4)):
+        name = str(find(m, "item", "name", "title", "meal", "meal_id", default="")).lower()
+        if name == "meal":
+            continue  # the generic line; used only when no named meal matches
+        if name and (name in low or any(w in low for w in name.split() if len(w) >= 4)):
             hits.append(m)
     return hits
 
@@ -376,10 +419,32 @@ def _plan(world, policy, run_id, tid, intent, text, order, order_id, sub, sub_id
             return {"final": True, **_finish(world, tid, "handled",
                     "I'm so sorry about that. Could you send us a photo of the item so we can put it right?",
                     "L4: spoiled item without a photo; asked for one, no money moved.", "pending")}
-        meals = _mentioned(_meals(order, sub), text)
-        price = find(meals[0], "price", "unit_price", "amount", default=None) if meals else None
+        lines = [m for m in _meals(order, sub) if str(m.get("kind", "meal")) != "fee"]  # every item but fees
+        meals = _mentioned(lines, text)
+        whole_box = re.search(r"never arrived|whole box|did not arrive|didn'?t arrive|box .* missing", text, re.I)
+        if not meals and not whole_box:
+            generic = [m for m in lines if str(find(m, "item", "name", default="")).lower() == "meal"] or lines
+            meals = generic[:1]
+        if len(meals) > 1:
+            # Several items named: price the one the complaint is about (spoiled -> the spoiled one, else missing).
+            key = SPOILED if action == "credit" else MISSING
+            near = [m for m in meals if re.search(r"\b" + re.escape(str(find(m, "item", "name", default=""))) + r"\b[^.]{0,30}" + key[2:-2], text, re.I)]
+            meals = near[:1] or meals[:1]
+        price = _cents(find(meals[0], "price", "unit_price", "amount", default=None)) if meals else None
+        if price is not None and meals:
+            m = re.search(r"\b(\d+|two|three|four)\s*(?:x\s*)?(?:meals|lunches|dinners)\b", text, re.I)
+            if m:
+                w = m.group(1).lower()
+                price *= int(w) if w.isdigit() else ["two", "three", "four"].index(w) + 2
+        if whole_box and price is None:
+            price = _cents(find(order, "total", default=None))
         if price is None:
-            return {"final": True, **_to_team_res(world, tid, "could not find the meal's price for a complaint")}
+            price = _stated_amount(text)
+        if price is None:
+            # D5 (default): no meal price in the systems and none stated; ask which meal, move no money.
+            return {"final": True, **_finish(world, tid, "handled",
+                    "I'm so sorry a meal was missing. Which meal was it, so we can refund it to your card?",
+                    "D5: missing meal with no price known; asked which meal, no money moved.", "pending")}
         price = int(price)
         pay = call(world, "payments_get", {"order_id": order_id})
         remaining = find(pay, "remaining", default=None)
@@ -388,7 +453,8 @@ def _plan(world, policy, run_id, tid, intent, text, order, order_id, sub, sub_id
         if price <= 0:
             return {"final": True, **_finish(world, tid, "handled", "This item has already been put right on your order.",
                     "Nothing left to refund on this order.", "solved")}
-        meal_name = find(meals[0], "name", "title", default="the meal")
+        meal_name = find(meals[0], "item", "name", "title", default="the meal") if meals else (
+            "your box" if re.search(r"never arrived|whole box|did not arrive|didn'?t arrive", text, re.I) else "the missing item")
         if action == "refund":
             return {"money": True, "amount": price, "tool": "payments_refund",
                     "args": {"order_id": order_id, "amount": price, "reason": f"L3 missing item: {meal_name} ({tid})"},
@@ -411,7 +477,12 @@ def _plan(world, policy, run_id, tid, intent, text, order, order_id, sub, sub_id
                 "reply": f"Done: your box for week {week} is skipped.{late_note}",
                 "summary": f"L1: skipped week {week} (next delivery {deliv})."}
     if intent == "pause":
-        until = week_label((deliv or now.date()) + timedelta(weeks=policy.get("pause_weeks", 4)))
+        nweeks = policy.get("pause_weeks", 4)
+        mw = re.search(r"\b(\d+|one|two|three|four|five|six)\s+weeks?\b", text, re.I)
+        if mw:
+            w = mw.group(1).lower()
+            nweeks = int(w) if w.isdigit() else ["one", "two", "three", "four", "five", "six"].index(w) + 1
+        until = week_label((deliv or now.date()) + timedelta(weeks=nweeks))
         m = re.search(r"(\d{4}-W\d{2})", text)
         until = m.group(1) if m else until
         return {"tool": "subscription_pause", "args": {"subscription_id": sub_id, "until_week": until},
@@ -449,7 +520,10 @@ def _plan(world, policy, run_id, tid, intent, text, order, order_id, sub, sub_id
 
 def _swap_name(text):
     m = re.search(r"(?:for|to|with|into)\s+(?:the\s+)?([A-Za-z][\w '\-]{2,60}?)(?:[.,!?]|$| instead| please)", text, re.I)
-    return m.group(1).strip() if m else None
+    if not m:
+        return None
+    name = re.sub(r"\s+(next|this|for next|for this)\s+(week|box)\b.*$", "", m.group(1).strip(), flags=re.I)
+    return name.strip() or None
 
 
 def _swap_target(text, options):
@@ -490,7 +564,9 @@ def _ask_approval(world, run_id, tid, plan, channel, why):
 
 
 def _execute(world, run_id, tid, plan):
-    call(world, plan["tool"], dict(plan["args"], idempotency_key=ikey(plan["tool"], tid, json.dumps(plan["args"], sort_keys=True))))
+    a = plan["args"]  # the key leaves out the reason text, so a reworded retry still cannot act twice
+    call(world, plan["tool"], dict(a, idempotency_key=ikey(plan["tool"], tid, a.get("order_id"), a.get("subscription_id"),
+                                                           a.get("amount"), a.get("week"), a.get("until_week"), a.get("meal"))))
     reply(world, tid, plan["reply"], "done")
     status(world, tid, "solved", "done")
     case_put(run_id, tid, {"final": True, "status": "handled", "summary": plan["summary"], "plan": plan})

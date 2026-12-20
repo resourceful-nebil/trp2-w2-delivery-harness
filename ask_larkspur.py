@@ -33,6 +33,7 @@ Q = [
  ("declan", "Which week does the Monday packing report cover, and what number or list do you need in it?"),
  ("tomas", "While an office order waits for your approval, what should we tell the customer, and what if you reject it?"),
  ("aoife", "If a refund or credit for the same order was already given, what should we do with a second request?"),
+ ("aoife", "What is the price of one meal when we refund a missing meal, and when a whole box never arrived do we refund the full order total?"),
 ]
 path = f"conversations/{run}_larkspur-order-1_specific.json"
 done = json.load(open(path, encoding="utf8"))["qa"] if os.path.exists(path) else []
