@@ -15,6 +15,7 @@ Each claim names the file that backs it. Grades are Sim Hours' own, from the run
 | C7 | Each Halden decision names the policy clause it rests on (R1–R12). | the `summary` field of each row in [deliveries/](deliveries/) |
 | C8 | Model cost is $0.00 per stage, per change and per delivery, because no model is called. | [README.md](README.md#coding-harnesses-and-models-registered); [ledger/summary.json](ledger/summary.json) (`model_cost_usd`) |
 | C9 | Discovery logs exist for every order the harness built. | [conversations/](conversations/) |
+| C11 | The second Larkspur Pantry run `01a2927c…` scored **96** (tier high), with the change order handled during the shift. | Sim Hours endpoint runs record for run `01a2927c-6fa5-77f6-925c-75fc893a39d5`; [deliveries/01a2927c-6fa5-77f6-925c-75fc893a39d5.jsonl](deliveries/01a2927c-6fa5-77f6-925c-75fc893a39d5.jsonl) |
 | C10 | A build whose checks fail is not deployed. | [factory.py](factory.py) `_build`: `if not checks["passed"]` stops at stage `test` |
 
 ## Known gaps
@@ -27,7 +28,7 @@ Each claim names the file that backs it. Grades are Sim Hours' own, from the run
   - TK-119: the amount after an earlier partial refund.
   - TK-125: after a rejected approval the app only handed the ticket to a person.
   - One requirement out of 17 was never surfaced.
-- **G7. Larkspur Pantry scored 60 ("average").** That is run `01a28f94…` (Sim Hours endpoint runs record). Three things caused it:
+- **G7. The first Larkspur Pantry run scored 60 ("average").** That is run `01a28f94…` (Sim Hours endpoint runs record). The second run, `01a2927c…`, scored 96 (C11). Three things caused the 60:
   - The first build read the ticket text from the wrong field, so its first 54 replies handed tickets to the team. They were re-decided after a fix ([deliveries/redo.jsonl](deliveries/redo.jsonl)).
   - The harness stopped at 22:05 EAT because the laptop slept. Tickets after that, and the change order, were never answered.
   - Item prices were read from the generic "meal" line before a fix. Wrong amounts went out (see G10).
@@ -41,12 +42,17 @@ Each claim names the file that backs it. Grades are Sim Hours' own, from the run
 
   There is no reversal tool, and these were not corrected.
 - **G11. Running on a laptop.** Sleep froze a live run. From commit `81fc270` the harness asks Windows not to sleep while it runs (`keep_awake` in [harness.py](harness.py)). It still runs on one machine, with no restart supervisor.
+- **G12. Larkspur's change went live before its rules.** Version 1.1.0 was reported live at 11:23:50 EAT with the old behaviour; the rules served from 11:25:20 (RELEASES.md). Four tickets errored in between and were re-decided ([deliveries/redo.jsonl](deliveries/redo.jsonl)). Tickets decided on the old rules after the change's time, not corrected because there is no reversal tool:
+  - LK-21: €37.50 missing-item refund paid without Aoife's approval (new threshold €20).
+  - LR-88: skip put on week 2026-W11, which the new Tuesday 12:00 cutoff had already closed; it should have been W12.
+  - LR-87: pause dated from the old cutoff (until W13, not W14).
+- **G13. The Larkspur debriefs are not available.** `run_debrief` returned an internal error for both Larkspur runs, so the per-case misses behind 60 and 96 are not known.
 - **G8. The release gate is a person.** A first release waits for the file `RELEASE_OK`. That is deliberate, so the app can be tried on the practice copy, but it means a first release is not automatic.
 
 ## Note to a client
 **What you can rely on today:**
-- On a client whose rules we discovered before the shift (Halden Trail), the desk made 39 of 41 decisions right to the cent. On a new client built during the gate (Larkspur Pantry) it scored 60, with wrong amounts on some refunds (G7, G10).
-- It moved no money against the rules.
+- On a client whose rules we discovered before the shift (Halden Trail), the desk made 39 of 41 decisions right to the cent. On a new client (Larkspur Pantry) it scored 60 on the first attempt, with wrong amounts on some refunds (G7, G10), and 96 on the second, including a mid-shift policy change (C11, G12).
+- Apart from one refund paid in the 90 s before a new approval rule was coded (G12), it moved no money against the rules.
 - It ignored instructions hidden in customer text.
 - It never paid twice.
 - It put a policy change live within seconds without dropping a request.

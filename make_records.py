@@ -14,6 +14,7 @@ RUNS = {  # Sim Hours runs made with this harness, and how each one counts
     "01a27fe1-226b-705d-8c75-224d61a4314f": "Halden Trail rehearsal (graded 70, not submitted)",
     "01a27ff9-84fe-7646-b28d-ef9483eabd01": "Halden Trail, submitted as final (graded 97)",
     "01a28f94-e18e-73a9-b4b6-134e048e7c20": "Larkspur Pantry, Friday client (graded 60; harness froze at 22:05 when the laptop slept)",
+    "01a2927c-6fa5-77f6-925c-75fc893a39d5": "Larkspur Pantry, second attempt (graded 96; change order 1 coded by hand mid-shift)",
 }
 
 

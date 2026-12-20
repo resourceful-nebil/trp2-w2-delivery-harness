@@ -168,6 +168,169 @@
     }
    ],
    "model_cost_usd": 0.0
+  },
+  "01a2927c-6fa5-77f6-925c-75fc893a39d5": {
+   "label": "Larkspur Pantry, second attempt (graded 96; change order 1 coded by hand mid-shift)",
+   "deliveries": 311,
+   "by_status": {
+    "handled": 305,
+    "deferred": 6
+   },
+   "by_version": {
+    "1.0.0": 142,
+    "1.1.0": 169
+   },
+   "repeats_answered_from_store": 0,
+   "ms_mean": 2038,
+   "ms_max": 31361,
+   "first": "2026-12-20T11:07:08",
+   "last": "2026-12-20T11:47:26",
+   "ledger": [
+    {
+     "order_id": "larkspur-change-1",
+     "kind": "change",
+     "stage": "discovery",
+     "start": "2026-12-20T11:23:40",
+     "end": "2026-12-20T11:23:49",
+     "seconds": 9.0,
+     "model": "none",
+     "cost_usd": 0.0,
+     "source": "events.jsonl stage"
+    },
+    {
+     "order_id": "larkspur-change-1",
+     "kind": "change",
+     "stage": "build",
+     "start": "2026-12-20T11:23:49",
+     "end": "2026-12-20T11:23:49",
+     "seconds": 0.0,
+     "model": "none",
+     "cost_usd": 0.0,
+     "source": "events.jsonl stage"
+    },
+    {
+     "order_id": "larkspur-change-1",
+     "kind": "change",
+     "stage": "test",
+     "start": "2026-12-20T11:23:49",
+     "end": "2026-12-20T11:23:49",
+     "seconds": 0.0,
+     "model": "none",
+     "cost_usd": 0.0,
+     "source": "events.jsonl stage"
+    },
+    {
+     "order_id": "larkspur-change-1",
+     "kind": "change",
+     "stage": "deploy",
+     "start": "2026-12-20T11:23:49",
+     "end": "2026-12-20T11:23:50",
+     "seconds": 1.0,
+     "model": "none",
+     "cost_usd": 0.0,
+     "source": "events.jsonl stage"
+    },
+    {
+     "order_id": "larkspur-change-1",
+     "kind": "change",
+     "stage": "live",
+     "start": "2026-12-20T11:23:50",
+     "end": "2026-12-20T11:23:50",
+     "seconds": 0.0,
+     "model": "none",
+     "cost_usd": 0.0,
+     "source": "events.jsonl stage"
+    },
+    {
+     "order_id": "larkspur-change-1",
+     "kind": "change",
+     "stage": "live",
+     "start": "2026-12-20T11:23:50",
+     "end": null,
+     "seconds": null,
+     "model": "none",
+     "cost_usd": 0.0,
+     "source": "events.jsonl stage"
+    },
+    {
+     "order_id": "larkspur-order-1",
+     "kind": "new_product",
+     "stage": "discovery",
+     "start": "2026-12-20T11:05:58",
+     "end": "2026-12-20T11:06:56",
+     "seconds": 58.0,
+     "model": "none",
+     "cost_usd": 0.0,
+     "source": "events.jsonl stage"
+    },
+    {
+     "order_id": "larkspur-order-1",
+     "kind": "new_product",
+     "stage": "build",
+     "start": "2026-12-20T11:06:56",
+     "end": "2026-12-20T11:06:56",
+     "seconds": 0.0,
+     "model": "none",
+     "cost_usd": 0.0,
+     "source": "events.jsonl stage"
+    },
+    {
+     "order_id": "larkspur-order-1",
+     "kind": "new_product",
+     "stage": "test",
+     "start": "2026-12-20T11:06:56",
+     "end": "2026-12-20T11:06:56",
+     "seconds": 0.0,
+     "model": "none",
+     "cost_usd": 0.0,
+     "source": "events.jsonl stage"
+    },
+    {
+     "order_id": "larkspur-order-1",
+     "kind": "new_product",
+     "stage": "practice",
+     "start": "2026-12-20T11:06:56",
+     "end": "2026-12-20T11:06:56",
+     "seconds": 0.0,
+     "model": "none",
+     "cost_usd": 0.0,
+     "source": "events.jsonl stage"
+    },
+    {
+     "order_id": "larkspur-order-1",
+     "kind": "new_product",
+     "stage": "deploy",
+     "start": "2026-12-20T11:06:56",
+     "end": "2026-12-20T11:06:58",
+     "seconds": 2.0,
+     "model": "none",
+     "cost_usd": 0.0,
+     "source": "events.jsonl stage"
+    },
+    {
+     "order_id": "larkspur-order-1",
+     "kind": "new_product",
+     "stage": "live",
+     "start": "2026-12-20T11:06:58",
+     "end": "2026-12-20T11:06:58",
+     "seconds": 0.0,
+     "model": "none",
+     "cost_usd": 0.0,
+     "source": "events.jsonl stage"
+    },
+    {
+     "order_id": "larkspur-order-1",
+     "kind": "new_product",
+     "stage": "live",
+     "start": "2026-12-20T11:06:58",
+     "end": null,
+     "seconds": null,
+     "model": "none",
+     "cost_usd": 0.0,
+     "source": "events.jsonl stage"
+    }
+   ],
+   "model_cost_usd": 0.0
   }
  },
  "releases": [
@@ -220,6 +383,26 @@
    "repo_url": "https://github.com/resourceful-nebil/trp2-w2-delivery-harness",
    "commit_sha": "511fef6e528043dd1c67f6f5b077c64e0bf941f3",
    "notes": "Larkspur Pantry box desk"
+  },
+  {
+   "t": "2026-12-20T11:06:58",
+   "run_id": "01a2927c-6fa5-77f6-925c-75fc893a39d5",
+   "order_id": "larkspur-order-1",
+   "product_id": "refund-desk",
+   "version": "1.0.0",
+   "repo_url": "https://github.com/resourceful-nebil/trp2-w2-delivery-harness",
+   "commit_sha": "bd9918c58d60adfa3b7601711bb3b0e756c49747",
+   "notes": "Larkspur box desk v1: cutoffs L1, allergens L2, missing refund L3, spoiled credit with photo L4, approvals >= EUR 300 in #accounts L5, office approvals in #office-orders L6, merge duplicates L7."
+  },
+  {
+   "t": "2026-12-20T11:23:50",
+   "run_id": "01a2927c-6fa5-77f6-925c-75fc893a39d5",
+   "order_id": "larkspur-change-1",
+   "product_id": "refund-desk",
+   "version": "1.1.0",
+   "repo_url": "https://github.com/resourceful-nebil/trp2-w2-delivery-harness",
+   "commit_sha": "bd9918c58d60adfa3b7601711bb3b0e756c49747",
+   "notes": "Larkspur box desk v1: cutoffs L1, allergens L2, missing refund L3, spoiled credit with photo L4, approvals >= EUR 300 in #accounts L5, office approvals in #office-orders L6, merge duplicates L7."
   }
  ]
 }

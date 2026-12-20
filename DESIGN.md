@@ -70,3 +70,5 @@ Each product keeps `versions{}` and a `live` pointer in `state/products/`.
 3. It runs the checks, switches `live`, then calls `report_change_live`.
 
 Halden run 2 went live with the change 3 min 50 s after its first delivery (first delivery 20:52:48, change live 20:56:38). It served 24 deliveries on 1.0.0 and 23 on 1.1.0 with none missed ([deliveries/](deliveries/)).
+
+Larkspur's change shows the limit of step 2. Its three new rules (an approval threshold that depends on the complaint type, a new refund route, a moved cutoff) had no matching setting in the mold, so 1.1.0 went live in 10 s with the old behaviour. A person added `change_rules`, which reads the rules from the change text, and the new behaviour served from 1 min 40 s after the change arrived ([RELEASES.md](RELEASES.md)). A better gate would hold `report_change_live` until the mold's checks cover the change.

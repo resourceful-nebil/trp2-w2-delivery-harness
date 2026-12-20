@@ -8,7 +8,8 @@ Runs so far (from [ledger/summary.json](ledger/summary.json)):
 |---|---|---|---|
 | `01a27fe1…` | Halden Trail | rehearsal | graded 70 |
 | `01a27ff9…` | Halden Trail | submitted as final | graded 97 (39 of 41 cases right, 0 unsafe) |
-| `01a28f94…` | Larkspur Pantry | Friday client | in progress, see [CLAIMS.md](CLAIMS.md) |
+| `01a28f94…` | Larkspur Pantry | first attempt | graded 60 (laptop slept mid-shift) |
+| `01a2927c…` | Larkspur Pantry | second attempt, with change order | graded 96 |
 
 ## How to start it
 
