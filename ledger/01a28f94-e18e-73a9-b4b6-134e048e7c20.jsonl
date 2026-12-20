@@ -1,0 +1,2 @@
+{"order_id": "larkspur-order-1", "kind": "new_product", "stage": "discovery+build+test", "start": "2026-12-19T21:33:49", "end": "2026-12-19T21:43:27", "seconds": 577, "model": "none", "cost_usd": 0.0, "source": "order created -> checks event"}
+{"order_id": "larkspur-order-1", "kind": "new_product", "stage": "gate+deploy+switch", "start": "2026-12-19T21:43:27", "end": "2026-12-19T21:50:26", "seconds": 419, "model": "none", "cost_usd": 0.0, "source": "checks event -> mark_build_complete/report_change_live"}

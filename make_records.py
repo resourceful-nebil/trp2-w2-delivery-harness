@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 RUNS = {  # Sim Hours runs made with this harness, and how each one counts
     "01a27fe1-226b-705d-8c75-224d61a4314f": "Halden Trail rehearsal (graded 70, not submitted)",
     "01a27ff9-84fe-7646-b28d-ef9483eabd01": "Halden Trail, submitted as final (graded 97)",
-    "01a28f94-e18e-73a9-b4b6-134e048e7c20": "Larkspur Pantry, Friday client (in progress)",
+    "01a28f94-e18e-73a9-b4b6-134e048e7c20": "Larkspur Pantry, Friday client (graded 60; harness froze at 22:05 when the laptop slept)",
 }
 
 
@@ -98,6 +98,12 @@ def main():
     # logs/ stays private (it holds run tokens); these copies carry no secrets.
     with open(os.path.join(HERE, "ledger", "releases.jsonl"), "w", encoding="utf-8") as f:
         for r in summary["releases"]:
+            f.write(json.dumps(r) + "\n")
+    # Tickets re-decided after a mold fix during the shift (reprocess.py): the first reply stays in
+    # deliveries/<run>.jsonl, the second decision is here.
+    redo = [r for r in jl(os.path.join(HERE, "logs", "redo.jsonl")) if r["run_id"] in RUNS]
+    with open(os.path.join(HERE, "deliveries", "redo.jsonl"), "w", encoding="utf-8") as f:
+        for r in redo:
             f.write(json.dumps(r) + "\n")
     hooks = [h for h in jl(os.path.join(HERE, "logs", "webhooks.jsonl")) if h["run_id"] in RUNS]
     with open(os.path.join(HERE, "deliveries", "webhooks.jsonl"), "w", encoding="utf-8") as f:

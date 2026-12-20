@@ -29,6 +29,11 @@ Halden `halden-change-1` in the submitted run:
 |---|---|---|---|---|---|
 | `01a27fe1…` rehearsal (graded 70) | 44 | 36 / 8 | 17,333 | 55,279 | $0.00 |
 | `01a27ff9…` submitted (graded 97) | 47 | 42 / 5 | 10,366 | 42,873 | $0.00 |
+| `01a28f94…` Larkspur (graded 60) | 120 | 112 / 8 | 19,875 | 73,124 | $0.00 |
+
+**Larkspur `01a28f94…`:**
+- **Re-decided tickets.** 82 tickets were re-decided after the mold was fixed mid-shift ([deliveries/redo.jsonl](deliveries/redo.jsonl)). The first build read an empty ticket text, so 54 first replies said "handed to the team".
+- **Unanswered deliveries.** The harness answered nothing after 22:05 EAT, when the laptop slept. The ledger shows discovery + build + test took 577 s and the gate + deploy took 419 s, because the mold was written during the gate.
 
 **"Deferred" means waiting on an approval in `#refund-approvals`.** The app finished each one when `approval.decided` arrived ([deliveries/webhooks.jsonl](deliveries/webhooks.jsonl)): 5 approvals in the submitted run, 4 approved and paid, 1 rejected (TK-125) and handed to a person. Approval `ap_5` was processed twice, at 21:11:07 and 21:11:24: the harness looked the webhook up under the wrong run key. The refund's idempotency key stopped a second payment, and Sim Hours scored exactly-once 48 of 48. Fixed on 19 Dec; see CLAIMS.md, gap G5.
 

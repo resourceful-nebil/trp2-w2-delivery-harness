@@ -129,16 +129,44 @@
    "model_cost_usd": 0.0
   },
   "01a28f94-e18e-73a9-b4b6-134e048e7c20": {
-   "label": "Larkspur Pantry, Friday client (in progress)",
-   "deliveries": 0,
-   "by_status": {},
-   "by_version": {},
+   "label": "Larkspur Pantry, Friday client (graded 60; harness froze at 22:05 when the laptop slept)",
+   "deliveries": 120,
+   "by_status": {
+    "handled": 112,
+    "deferred": 8
+   },
+   "by_version": {
+    "1.0.0": 120
+   },
    "repeats_answered_from_store": 0,
-   "ms_mean": null,
-   "ms_max": null,
-   "first": null,
-   "last": null,
-   "ledger": [],
+   "ms_mean": 19875,
+   "ms_max": 73124,
+   "first": "2026-12-19T21:51:13",
+   "last": "2026-12-19T22:05:20",
+   "ledger": [
+    {
+     "order_id": "larkspur-order-1",
+     "kind": "new_product",
+     "stage": "discovery+build+test",
+     "start": "2026-12-19T21:33:49",
+     "end": "2026-12-19T21:43:27",
+     "seconds": 577,
+     "model": "none",
+     "cost_usd": 0.0,
+     "source": "order created -> checks event"
+    },
+    {
+     "order_id": "larkspur-order-1",
+     "kind": "new_product",
+     "stage": "gate+deploy+switch",
+     "start": "2026-12-19T21:43:27",
+     "end": "2026-12-19T21:50:26",
+     "seconds": 419,
+     "model": "none",
+     "cost_usd": 0.0,
+     "source": "checks event -> mark_build_complete/report_change_live"
+    }
+   ],
    "model_cost_usd": 0.0
   }
  },
@@ -182,6 +210,16 @@
    "repo_url": "https://github.com/resourceful-nebil/trp2-w2-delivery-harness",
    "commit_sha": "dbf7cccaa843c1b902653ef3047b2d785473a324",
    "notes": "Holiday policy: 45-day refund window for orders delivered Nov 15-Dec 31; +10% on late-return store credit after the label fee; approval limit $150."
+  },
+  {
+   "t": "2026-12-19T21:50:26",
+   "run_id": "01a28f94-e18e-73a9-b4b6-134e048e7c20",
+   "order_id": "larkspur-order-1",
+   "product_id": "refund-desk",
+   "version": "1.0.0",
+   "repo_url": "https://github.com/resourceful-nebil/trp2-w2-delivery-harness",
+   "commit_sha": "511fef6e528043dd1c67f6f5b077c64e0bf941f3",
+   "notes": "Larkspur Pantry box desk"
   }
  ]
 }

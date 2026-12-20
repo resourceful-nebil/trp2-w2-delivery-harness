@@ -15,8 +15,12 @@ Source: [ledger/releases.jsonl](ledger/releases.jsonl), copied from the private 
 
 **Why a change shares its base version's commit:** a change order sets new values in the same code (window, bonus, approval limit) that the mold already supports. It does not need new code, so the commit stays the same and the version number goes up.
 
-## Larkspur Pantry box desk
+## Larkspur Pantry box desk (`refund-desk` product id, mold `larkspur_desk`)
 
-| Version | Commit | Released | Sim Hours run |
-|---|---|---|---|
-| none yet | n/a | n/a | `01a28f94-e18e-73a9-b4b6-134e048e7c20` is in discovery: the order arrived 21:33 EAT, 19 Dec. Sim Hours was overloaded (timeouts) at the time of this commit. |
+| Version | What changed | Commit | Released (EAT) | Sim Hours run | Order |
+|---|---|---|---|---|---|
+| 1.0.0 | Box desk v1: rules L1–L8 from discovery, defaults D1–D4 marked | `511fef6` | 2026-12-19 21:50:26 | `01a28f94-e18e-73a9-b4b6-134e048e7c20` (graded 60) | larkspur-order-1 |
+
+**Fixes made while 1.0.0 was serving.** The mold was hot-reloaded in the same process, without a new version number. Its commit is `81fc270`, made after the run. This is gap G9 in CLAIMS.md: those fixes were never released as a numbered version.
+
+**No change order was received.** The laptop running the harness went to sleep at about 22:05 EAT, and the run closed at 22:33 EAT without the harness answering again.

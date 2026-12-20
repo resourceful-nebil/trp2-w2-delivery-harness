@@ -27,12 +27,25 @@ Each claim names the file that backs it. Grades are Sim Hours' own, from the run
   - TK-119: the amount after an earlier partial refund.
   - TK-125: after a rejected approval the app only handed the ticket to a person.
   - One requirement out of 17 was never surfaced.
-- **G7. Larkspur Pantry (the Friday client) has no release at the time of this commit.** Its run `01a28f94…` is in discovery. Sim Hours was overloaded that evening and world calls timed out. The Larkspur mold ([larkspur_desk.py](larkspur_desk.py)) does generic discovery only, and its decision rules are not written yet.
+- **G7. Larkspur Pantry scored 60 ("average").** That is run `01a28f94…` (Sim Hours endpoint runs record). Three things caused it:
+  - The first build read the ticket text from the wrong field, so its first 54 replies handed tickets to the team. They were re-decided after a fix ([deliveries/redo.jsonl](deliveries/redo.jsonl)).
+  - The harness stopped at 22:05 EAT because the laptop slept. Tickets after that, and the change order, were never answered.
+  - Item prices were read from the generic "meal" line before a fix. Wrong amounts went out (see G10).
+- **G9. Mid-shift fixes were hot-reloaded without a version bump.** The fixes in commit `81fc270` served under version 1.0.0, so `served_by_version` in [deliveries/](deliveries/) does not tell them apart from the first build.
+- **G10. Money moved at the wrong amount on some Larkspur tickets.** Before the item-price fix, these went out ([deliveries/redo.jsonl](deliveries/redo.jsonl)):
+  - LK-20: refunded €12.50 for an €8.00 soup.
+  - LK-17: €12.50 credit for €2.50 milk.
+  - LK-14: €12.50 credit for €3.00 yoghurt; the missing €4.50 bread was not refunded.
+  - LK-2: €12.50 credit for a €14.00 fish pie.
+  - LK-12: refunded €4.00 for €6.00 sides.
+
+  There is no reversal tool, and these were not corrected.
+- **G11. Running on a laptop.** Sleep froze a live run. From commit `81fc270` the harness asks Windows not to sleep while it runs (`keep_awake` in [harness.py](harness.py)). It still runs on one machine, with no restart supervisor.
 - **G8. The release gate is a person.** A first release waits for the file `RELEASE_OK`. That is deliberate, so the app can be tried on the practice copy, but it means a first release is not automatic.
 
 ## Note to a client
 **What you can rely on today:**
-- On a client whose rules we discovered (Halden Trail), the desk made 39 of 41 decisions right to the cent.
+- On a client whose rules we discovered before the shift (Halden Trail), the desk made 39 of 41 decisions right to the cent. On a new client built during the gate (Larkspur Pantry) it scored 60, with wrong amounts on some refunds (G7, G10).
 - It moved no money against the rules.
 - It ignored instructions hidden in customer text.
 - It never paid twice.
