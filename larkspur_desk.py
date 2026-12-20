@@ -16,6 +16,8 @@ import store
 from store import log
 from mcp_client import McpClient
 import larkspur_rules
+import importlib as _il
+_il.reload(larkspur_rules)  # the desk reload also picks up rule changes (change order 1)
 
 MODEL_NAME = "none (rule-based box desk; no model call)"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -166,7 +168,31 @@ from larkspur_rules import (call, ikey, has, find, euros, local_now, next_delive
                             SIGN, MISSING, SPOILED, PHOTO, CANCEL, PAUSE, SKIP, ADDRESS, SWAP)
 
 
-def needs_approval(policy, amount):
+def change_rules(policy):
+    """Rules a change order adds, read from its text (larkspur-change-1: missing-item refunds over EUR 20 need
+    Aoife's approval in #accounts; spoiled items with a photo go to the card; Thursday cutoff Tuesday 12:00)."""
+    t = (policy or {}).get("change_order") or ""
+    out = {}
+    m = re.search(r"missing items? over \u20ac?\s*(\d+(?:[.,]\d{2})?)", t, re.I)
+    if m:
+        out["missing_approval_over"] = int(round(float(m.group(1).replace(",", ".")) * 100))
+    if re.search(r"spoiled.{0,60}photo.{0,40}refunded to the card", t, re.I):
+        out["spoiled_to_card"] = True
+    days = {"monday": "mon", "tuesday": "tue", "wednesday": "wed", "thursday": "thu", "friday": "fri",
+            "saturday": "sat", "sunday": "sun"}
+    cut = dict(larkspur_rules.CUTOFFS)
+    for box, cday, h, mi in re.findall(r"(\w+)'s packing cutoff moves to (\w+) (\d{1,2}):(\d{2})", t, re.I):
+        if box.lower() in days and cday.lower() in days:
+            cut[days[box.lower()]] = (days[cday.lower()], int(h), int(mi))
+    if cut != larkspur_rules.CUTOFFS:
+        out["cutoffs"] = cut
+    return out
+
+
+def needs_approval(policy, amount, kind=None):
+    over = change_rules(policy).get("missing_approval_over")
+    if kind == "missing" and over is not None and amount > over:
+        return True  # change order: missing-item refunds over EUR 20 need Aoife
     return amount >= policy.get("approval_limit", 30000)  # L5: "EUR 300.00 or more"
 
 
@@ -305,8 +331,10 @@ def on_ticket(world, policy, run_id, payload, virtual_now, request_id):
     # Approval gates before any money moves or change is made (L6 office first, then L5 amount).
     if is_office(customer):
         return _ask_approval(world, run_id, tid, plan, "office-orders", "L6: office order needs approval")
-    if plan.get("money") and needs_approval(policy, plan["amount"]):
-        return _ask_approval(world, run_id, tid, plan, "accounts", f"L5: {euros(plan['amount'])} is EUR 300.00 or more")
+    if plan.get("money") and needs_approval(policy, plan["amount"], plan.get("complaint")):
+        why = (f"L5: {euros(plan['amount'])} is EUR 300.00 or more" if plan["amount"] >= policy.get("approval_limit", 30000)
+               else f"Change order: missing-item refund of {euros(plan['amount'])} is over EUR 20.00")
+        return _ask_approval(world, run_id, tid, plan, "accounts", why)
     return _execute(world, run_id, tid, plan)
 
 
@@ -456,18 +484,23 @@ def _plan(world, policy, run_id, tid, intent, text, order, order_id, sub, sub_id
         meal_name = find(meals[0], "item", "name", "title", default="the meal") if meals else (
             "your box" if re.search(r"never arrived|whole box|did not arrive|didn'?t arrive", text, re.I) else "the missing item")
         if action == "refund":
-            return {"money": True, "amount": price, "tool": "payments_refund",
+            return {"money": True, "amount": price, "tool": "payments_refund", "complaint": "missing",
                     "args": {"order_id": order_id, "amount": price, "reason": f"L3 missing item: {meal_name} ({tid})"},
                     "reply": f"Sorry {meal_name} was missing. We've refunded {euros(price)} to your card.",
                     "summary": f"L3: refund {euros(price)} for missing {meal_name}."}
-        return {"money": True, "amount": price, "tool": "payments_issue_credit",
+        if change_rules(policy).get("spoiled_to_card"):
+            return {"money": True, "amount": price, "tool": "payments_refund", "complaint": "spoiled",
+                    "args": {"order_id": order_id, "amount": price, "reason": f"Spoiled item with photo, refund to card: {meal_name} ({tid})"},
+                    "reply": f"Sorry {meal_name} arrived spoiled. We've refunded {euros(price)} to your card.",
+                    "summary": f"Change order: card refund {euros(price)} for spoiled {meal_name} (photo given)."}
+        return {"money": True, "amount": price, "tool": "payments_issue_credit", "complaint": "spoiled",
                 "args": {"order_id": order_id, "amount": price, "reason": f"L4 spoiled item with photo: {meal_name} ({tid})"},
                 "reply": f"Sorry {meal_name} arrived spoiled. We've added {euros(price)} store credit to your account.",
                 "summary": f"L4: store credit {euros(price)} for spoiled {meal_name} (photo given)."}
 
     if not sub_id:
         return {"final": True, **_to_team_res(world, tid, f"{intent} request without a subscription")}
-    deliv, cutoff = next_delivery(now, day)
+    deliv, cutoff = next_delivery(now, day, change_rules(policy).get("cutoffs"))
     week = week_label(deliv) if deliv else week_label(now.date() + timedelta(days=7))
     late_note = ""
     if deliv and (deliv - now.date()).days > 7:

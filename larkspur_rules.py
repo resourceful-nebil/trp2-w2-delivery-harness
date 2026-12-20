@@ -160,9 +160,10 @@ def local_now(virtual_now):
     return u + timedelta(hours=dublin_offset(u))
 
 
-def next_delivery(now_local, day):
+def next_delivery(now_local, day, cutoffs=None):
     """The next delivery of this weekday whose cutoff has not passed (a change after the cutoff applies to
-    the following week, L1). Returns (delivery_date, cutoff_datetime)."""
+    the following week, L1). Returns (delivery_date, cutoff_datetime). cutoffs overrides CUTOFFS (change order)."""
+    CUTOFFS = cutoffs or globals()["CUTOFFS"]
     day = (day or "").lower()[:3]
     if day not in CUTOFFS:
         return None, None
